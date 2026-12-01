@@ -115,6 +115,12 @@
 
       <!-- Controlli Granulari (visibili quando Granular è ON) -->
       <div id="granular-controls" class="hidden grid-cols-2 gap-3 bg-[#101921] p-3.5 rounded-2xl border border-[#00E5FF]/40">
+        <div class="col-span-2 flex items-center justify-between pb-2 border-b border-[#00E5FF]/20">
+          <span class="text-xs font-bold tracking-wider text-cyan-200 uppercase">Modalità Lettura</span>
+          <button id="btn-gran-mode" type="button" class="px-3 py-1.5 rounded-lg bg-[#00E5FF]/15 border border-[#00E5FF]/50 text-[#00E5FF] font-mono text-xs font-bold">
+            MODE: FREEZE
+          </button>
+        </div>
         <div>
           <div class="flex justify-between text-xs mb-1.5"><span class="text-cyan-200">POSITION</span><span id="val-g-pos" class="font-mono text-[#00E5FF]">20%</span></div>
           <input id="ctrl-g-pos" type="range" min="0" max="100" value="20" class="w-full" />
@@ -151,11 +157,15 @@
         <!-- 16 step generati da JS -->
       </div>
 
-      <!-- Probability & Sub-step -->
-      <div class="bg-[#14161C] p-3 rounded-2xl border border-[#262934] flex items-center justify-between gap-4">
-        <div class="flex-1">
-          <div class="flex justify-between text-xs mb-1"><span class="text-gray-400">STEP PROBABILITY</span><span id="val-prob" class="font-mono text-[#FF5500]">100%</span></div>
+      <!-- Probability & Ratchet (Sub-step) -->
+      <div class="bg-[#14161C] p-3 rounded-2xl border border-[#262934] grid grid-cols-2 gap-4">
+        <div>
+          <div class="flex justify-between text-xs mb-1"><span class="text-gray-400">PROBABILITY</span><span id="val-prob" class="font-mono text-[#FF5500]">100%</span></div>
           <input id="ctrl-prob" type="range" min="10" max="100" step="10" value="100" class="w-full" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1"><span class="text-gray-400">RATCHET</span><span id="val-ratchet" class="font-mono text-[#FF5500]">1x</span></div>
+          <input id="ctrl-ratchet" type="range" min="1" max="4" step="1" value="1" class="w-full" />
         </div>
       </div>
     </section>
@@ -255,12 +265,13 @@
         <p class="text-xs text-gray-300">
           <strong>Le 4 manopole base:</strong><br/>
           • <strong>PITCH:</strong> alza o abbassa l'intonazione (come rendere una voce più acuta o più grave, in semitoni).<br/>
-          • <strong>LO-FI RATE:</strong> riduce la nitidezza per un effetto più caldo, vintage o "sporco".<br/>
+          • <strong>LO-FI RATE:</strong> applica un vero bitcrusher al singolo pad, riducendo la definizione digitale per una grana sporca e vintage.<br/>
           • <strong>FILTER:</strong> è come chiudere o aprire una tenda sul suono: verso il basso lascia passare solo i toni più scuri/gravi, verso l'alto apre tutto.<br/>
           • <strong>VOLUME:</strong> regola quanto è alto quel singolo pad.
         </p>
         <p class="text-xs text-gray-300">
           <strong>GRANULAR: ON (Sintesi Granulare):</strong> invece di riprodurre il suono in modo normale, l'app lo divide in tantissimi piccolissimi frammenti chiamati <em>grani</em> e li ricompone creando atmosfere, texture o effetti sospesi:<br/>
+          • <strong>MODE (FREEZE / SCAN):</strong> in <em>FREEZE</em> i grani restano fermi nel punto scelto; in <em>SCAN</em> il cursore scorre automaticamente avanti tra Start ed End mentre suoni.<br/>
           • <strong>POSITION:</strong> dove pescare i grani lungo il suono (puoi anche toccare direttamente la forma d'onda).<br/>
           • <strong>GRAIN SIZE:</strong> quanto dura ogni singolo frammento (in millisecondi).<br/>
           • <strong>DENSITY:</strong> quanti frammenti vengono creati ogni secondo (più alto = più fitto).<br/>
@@ -277,7 +288,8 @@
         <p class="text-xs text-gray-300">
           • <strong>1-16 / 17-32:</strong> mostra 16 caselle alla volta per avere tasti grandi; tocca per passare dalla prima metà (1–16) alla seconda metà (17–32).<br/>
           • <strong>1-TRK / ALL-6:</strong> in <strong>1-TRK</strong> vedi e modifichi solo il pad selezionato; in <strong>ALL-6</strong> vedi in ogni casella i numeri dei pad che suonano in quel momento.<br/>
-          • <strong>STEP PROBABILITY:</strong> se imposti ad esempio <em>50%</em> su una casella, quel colpo suonerà circa una volta sì e una no: rende il ritmo più vivo e meno meccanico.<br/>
+          • <strong>PROBABILITY:</strong> se imposti ad esempio <em>50%</em> su una casella, quel colpo suonerà circa una volta sì e una no: rende il ritmo più vivo e meno meccanico.<br/>
+          • <strong>RATCHET (1x–4x):</strong> divide una singola casella in 2, 3 o 4 colpi rapidissimi (micro-rullate stile trap o elettronica).<br/>
           • <strong>CLEAR:</strong> cancella tutte le caselle accese del pad selezionato.
         </p>
       </div>
@@ -293,7 +305,7 @@
           <strong>Gli 8 pulsanti effetto (tieni premuto mentre suoni):</strong><br/>
           • <strong>STUTTER 1/16:</strong> ripete velocemente il suono a scatti ("balbettio" ritmico).<br/>
           • <strong>VINYL SIM:</strong> aggiunge leggere oscillazioni d'intonazione come un disco in vinile.<br/>
-          • <strong>TAPE STOP:</strong> abbassa rapidamente il volume come quando si spegne un registratore a nastro.<br/>
+          • <strong>TAPE STOP:</strong> rallenta l'intonazione e sfuma il volume come quando si spegne un registratore a nastro.<br/>
           • <strong>LOW CUT:</strong> toglie i bassi profondi per alleggerire il suono.<br/>
           • <strong>LO-FI CRUSH:</strong> rende il suono più ruvido e distorto stile vecchie macchine digitali.<br/>
           • <strong>REVERB WASH:</strong> aggiunge un ambiente ampio e riverberato, come in una stanza grande o una grotta.<br/>
