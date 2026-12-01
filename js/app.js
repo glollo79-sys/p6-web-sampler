@@ -97,8 +97,17 @@ function switchTab(tabName) {
     syncEditView();
     drawWaveform();
   } else if (tabName === 'seq') {
-    renderSeqView();
+    if (ui.seqMultiTrack) renderMultiTrackPreview();
+    else renderSeqView();
   }
+}
+
+function updatePadSelectionStyles() {
+  const cards = els.padsGrid.querySelectorAll('[data-pad-index]');
+  cards.forEach((card) => {
+    const idx = Number(card.dataset.padIndex);
+    card.classList.toggle('selected', idx === audio.selectedPad);
+  });
 }
 
 function renderBanks() {
@@ -106,6 +115,7 @@ function renderBanks() {
   BANK_NAMES.forEach((letter, idx) => {
     const btn = document.createElement('button');
     const isActive = idx === audio.activeBank;
+    btn.type = 'button';
     btn.textContent = letter;
     btn.className = `px-3.5 py-2 rounded-xl font-mono text-xs font-bold shrink-0 transition ${
       isActive
@@ -118,7 +128,10 @@ function renderBanks() {
       els.activeBankBadge.textContent = `BANK ${letter}`;
       renderBanks();
       renderPads();
-      if (ui.currentTab === 'seq') renderSeqView();
+      if (ui.currentTab === 'seq') {
+        if (ui.seqMultiTrack) renderMultiTrackPreview();
+        else renderSeqView();
+      }
       if (ui.currentTab === 'edit') {
         syncEditView();
         drawWaveform();
@@ -152,7 +165,7 @@ function renderPads() {
     card.innerHTML = `
       <div class="flex items-center justify-between gap-1">
         <span class="font-mono text-xs font-bold text-gray-400">0${idx + 1}</span>
-        <button data-cycle-mode="${idx}" class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${modeBadgeColor}">
+        <button type="button" data-cycle-mode="${idx}" class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${modeBadgeColor}">
           ${modeLabel}
         </button>
       </div>
@@ -163,25 +176,27 @@ function renderPads() {
       </div>
 
       <div class="flex items-center gap-1.5" data-actions="true">
-        <button data-mic="${idx}" class="flex-1 py-1.5 rounded-lg font-bold text-[10px] tracking-wider border transition ${
+        <button type="button" data-mic="${idx}" class="flex-1 py-1.5 rounded-lg font-bold text-[10px] tracking-wider border transition ${
           isRecordingThis
             ? 'bg-red-600 border-red-400 text-white animate-pulse'
             : 'bg-[#222632] border-[#34394A] text-gray-200'
         }">
           ${isRecordingThis ? 'STOP MIC' : 'MIC'}
         </button>
-        <button data-load="${idx}" class="flex-1 py-1.5 rounded-lg bg-[#222632] border border-[#34394A] text-gray-200 font-bold text-[10px] tracking-wider">
+        <button type="button" data-load="${idx}" class="flex-1 py-1.5 rounded-lg bg-[#222632] border border-[#34394A] text-gray-200 font-bold text-[10px] tracking-wider">
           LOAD
         </button>
       </div>
     `;
 
     card.addEventListener('pointerdown', async (e) => {
-      const target = e.target;
+      const cycleBtn = e.target.closest('[data-cycle-mode]');
+      const micBtn = e.target.closest('[data-mic]');
+      const loadBtn = e.target.closest('[data-load]');
 
-      // Cicla modalità One-Shot -> Gate -> Loop
-      if (target.dataset.cycleMode !== undefined) {
+      if (cycleBtn) {
         e.stopPropagation();
+        e.preventDefault();
         const modes = ['oneshot', 'gate', 'loop'];
         const nextIdx = (modes.indexOf(pad.playMode) + 1) % modes.length;
         pad.playMode = modes[nextIdx];
@@ -190,9 +205,9 @@ function renderPads() {
         return;
       }
 
-      // Tap Start / Tap Stop microfono
-      if (target.dataset.mic !== undefined) {
+      if (micBtn) {
         e.stopPropagation();
+        e.preventDefault();
         const res = await audio.toggleMicRecording(idx);
         renderPads();
         if (!res.recording && res.pad) {
@@ -205,20 +220,19 @@ function renderPads() {
         return;
       }
 
-      // Carica file audio WAV/MP3
-      if (target.dataset.load !== undefined) {
+      if (loadBtn) {
         e.stopPropagation();
+        e.preventDefault();
         ui.pendingLoadPadIndex = idx;
         els.fileLoader.value = '';
         els.fileLoader.click();
         return;
       }
 
-      // Trigger principale del pad
       audio.selectedPad = idx;
       card.classList.add('active');
       audio.triggerPad(idx, 1);
-      renderPads();
+      updatePadSelectionStyles();
       if (ui.currentTab === 'seq' && !ui.seqMultiTrack) {
         renderSeqView();
       }
@@ -243,8 +257,9 @@ function syncEditView() {
 
   els.btnToggleGranular.textContent = `GRANULAR: ${pad.granular ? 'ON' : 'OFF'}`;
   els.standardControls.classList.toggle('hidden', pad.granular);
-  els.granularControls.classList.toggle('grid', pad.granular);
+  els.standardControls.classList.toggle('grid', !pad.granular);
   els.granularControls.classList.toggle('hidden', !pad.granular);
+  els.granularControls.classList.toggle('grid', pad.granular);
 
   els.ctrlPitch.value = pad.pitch;
   els.valPitch.textContent = `${pad.pitch > 0 ? '+' : ''}${pad.pitch} st`;
@@ -298,13 +313,11 @@ function drawWaveform() {
   const data = pad.buffer.getChannelData(0);
   const step = Math.max(1, Math.floor(data.length / w));
 
-  // Area attiva Start..End
   const xStart = pad.start * w;
   const xEnd = pad.end * w;
   ctx.fillStyle = pad.granular ? 'rgba(0, 229, 255, 0.08)' : 'rgba(255, 85, 0, 0.08)';
   ctx.fillRect(xStart, 0, Math.max(2, xEnd - xStart), h);
 
-  // Forma d'onda
   ctx.beginPath();
   ctx.strokeStyle = pad.granular ? '#00E5FF' : '#FF5500';
   ctx.lineWidth = 1.5;
@@ -317,7 +330,6 @@ function drawWaveform() {
   }
   ctx.stroke();
 
-  // Maniglie START (verde) e END (rossa)
   ctx.strokeStyle = '#22C55E';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
@@ -332,7 +344,6 @@ function drawWaveform() {
   ctx.lineTo(xEnd, h);
   ctx.stroke();
 
-  // Cursore Granulare se attivo
   if (pad.granular) {
     const xPos = (pad.granPos / 100) * w;
     ctx.fillStyle = '#00E5FF';
@@ -404,6 +415,7 @@ function renderSeqView() {
     const stepIdx = pageOffset + i;
     const stepObj = audio.getStep(stepIdx, audio.selectedPad);
     const cell = document.createElement('button');
+    cell.type = 'button';
     cell.dataset.stepIndex = stepIdx;
 
     const isStepSelected = ui.selectedSeqStep === stepIdx;
@@ -436,6 +448,7 @@ function setupSeqHeaderControls() {
   const headerBar = els.btnSeqClear.parentElement;
   if (!headerBar.querySelector('#btn-seq-page')) {
     const pageBtn = document.createElement('button');
+    pageBtn.type = 'button';
     pageBtn.id = 'btn-seq-page';
     pageBtn.className = 'px-2.5 py-1.5 rounded-lg bg-[#22252F] border border-gray-600 text-gray-200 text-xs font-mono font-bold';
     pageBtn.textContent = '1-16';
@@ -443,10 +456,12 @@ function setupSeqHeaderControls() {
       e.preventDefault();
       ui.seqPage = ui.seqPage === 0 ? 1 : 0;
       pageBtn.textContent = ui.seqPage === 0 ? '1-16' : '17-32';
-      renderSeqView();
+      if (ui.seqMultiTrack) renderMultiTrackPreview();
+      else renderSeqView();
     });
 
     const multiBtn = document.createElement('button');
+    multiBtn.type = 'button';
     multiBtn.id = 'btn-seq-multi';
     multiBtn.className = 'px-2.5 py-1.5 rounded-lg bg-[#22252F] border border-gray-600 text-gray-200 text-xs font-bold';
     multiBtn.textContent = '1-TRK';
@@ -467,6 +482,8 @@ function setupSeqHeaderControls() {
 }
 
 function renderMultiTrackPreview() {
+  const pad = audio.getPad(audio.selectedPad);
+  els.seqPadLabel.textContent = `ALL-6 (${BANK_NAMES[audio.activeBank]} · SEL ${pad.name})`;
   els.seqGrid.innerHTML = '';
   const pageOffset = ui.seqPage * 16;
 
@@ -480,6 +497,7 @@ function renderMultiTrackPreview() {
     }
 
     const cell = document.createElement('button');
+    cell.type = 'button';
     cell.className = `rounded-xl border p-1 flex flex-col items-center justify-center font-mono ${
       activePads.length > 0
         ? 'bg-[#261710] border-[#FF5500] text-[#FF5500]'
@@ -503,7 +521,6 @@ function renderMultiTrackPreview() {
 }
 
 function bindEvents() {
-  // Sblocco Audio iOS
   els.btnPowerOn.addEventListener('click', async () => {
     await audio.unlock();
     await storage.init();
@@ -522,7 +539,6 @@ function bindEvents() {
     syncEditView();
   });
 
-  // Transport
   els.btnPlay.addEventListener('pointerdown', async (e) => {
     e.preventDefault();
     await audio.unlock();
@@ -559,7 +575,6 @@ function bindEvents() {
     persist();
   });
 
-  // Navigazione 4 tab
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -567,7 +582,6 @@ function bindEvents() {
     });
   });
 
-  // Caricamento file audio
   els.fileLoader.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file || ui.pendingLoadPadIndex === null) return;
@@ -581,7 +595,6 @@ function bindEvents() {
     persist();
   });
 
-  // Controlli Edit & Granular
   els.btnToggleGranular.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const pad = audio.getPad(audio.selectedPad);
@@ -659,7 +672,6 @@ function bindEvents() {
     persist();
   });
 
-  // Sequencer probability & clear
   els.ctrlProb.addEventListener('input', () => {
     const stepObj = audio.getStep(ui.selectedSeqStep, audio.selectedPad);
     stepObj.prob = Number(els.ctrlProb.value);
@@ -679,7 +691,6 @@ function bindEvents() {
     persist();
   });
 
-  // MFX XY Pad (SPRING / HOLD)
   els.btnXyMode.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     ui.xyHoldMode = !ui.xyHoldMode;
@@ -720,7 +731,6 @@ function bindEvents() {
   els.xyPad.addEventListener('pointerup', endXY);
   els.xyPad.addEventListener('pointercancel', endXY);
 
-  // 8 Effetti momentanei MFX
   document.querySelectorAll('.mfx-btn').forEach((btn) => {
     const fx = btn.dataset.fx;
     const pressFx = (e) => {
@@ -739,7 +749,6 @@ function bindEvents() {
     btn.addEventListener('pointerleave', releaseFx);
   });
 
-  // Export WAV
   els.btnExportWav.addEventListener('pointerdown', async (e) => {
     e.preventDefault();
     const blob = await audio.exportPatternWav(4);
@@ -752,7 +761,6 @@ function bindEvents() {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   });
 
-  // Evidenziazione visiva step attivo durante il playback
   audio.onStepCallback = (stepIdx) => {
     if (ui.currentTab !== 'seq' || ui.seqMultiTrack) return;
     const pageOffset = ui.seqPage * 16;
