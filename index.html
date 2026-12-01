@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0D0E12" />
@@ -20,7 +21,7 @@
     </div>
     <h1 class="text-2xl font-bold mb-2">Creative Web Sampler</h1>
     <p class="text-sm text-gray-400 max-w-xs mb-6">Motore audio lo-fi, sintetizzatore granulare e step sequencer ottimizzati per iPhone e iPad.</p>
-    <button id="btn-power-on" class="px-8 py-4 rounded-full bg-[#FF5500] hover:bg-[#ff6a1f] active:scale-95 text-white font-bold text-base tracking-wide shadow-lg shadow-[#FF5500]/40 transition">
+    <button id="btn-power-on" type="button" class="px-8 py-4 rounded-full bg-[#FF5500] hover:bg-[#ff6a1f] active:scale-95 text-white font-bold text-base tracking-wide shadow-lg shadow-[#FF5500]/40 transition">
       ACCENDI MOTORE AUDIO
     </button>
   </div>
@@ -28,22 +29,22 @@
   <!-- TOP BAR: TRANSPORT & BPM -->
   <header class="flex items-center justify-between px-4 py-3 bg-[#14161C] border-b border-[#262934] shrink-0">
     <div class="flex items-center gap-2">
-      <button id="btn-play" aria-label="Play o Stop" class="w-12 h-11 rounded-xl bg-[#22252F] border border-[#323644] flex items-center justify-center text-white font-bold active:scale-95 transition">
+      <button id="btn-play" type="button" aria-label="Play o Stop" class="w-12 h-11 rounded-xl bg-[#22252F] border border-[#323644] flex items-center justify-center text-white font-bold active:scale-95 transition">
         ▶
       </button>
-      <button id="btn-rec" aria-label="Registra Sequencer" class="w-12 h-11 rounded-xl bg-[#22252F] border border-[#323644] flex items-center justify-center text-red-500 font-bold active:scale-95 transition">
+      <button id="btn-rec" type="button" aria-label="Registra Sequencer" class="w-12 h-11 rounded-xl bg-[#22252F] border border-[#323644] flex items-center justify-center text-red-500 font-bold active:scale-95 transition">
         ●
       </button>
     </div>
 
     <!-- Display LED BPM -->
     <div class="flex items-center gap-2 bg-[#090A0D] px-3 py-1.5 rounded-xl border border-[#262934]">
-      <button id="btn-bpm-down" class="w-7 h-7 rounded bg-[#1C1F26] text-gray-300 font-bold">-</button>
+      <button id="btn-bpm-down" type="button" aria-label="Diminuisci BPM" class="w-7 h-7 rounded bg-[#1C1F26] text-gray-300 font-bold">-</button>
       <div class="text-center min-w-[54px]">
         <div id="bpm-display" class="font-mono text-lg font-bold text-[#FF5500] leading-none">120</div>
         <div class="text-[9px] text-gray-500 uppercase tracking-widest mt-0.5">BPM</div>
       </div>
-      <button id="btn-bpm-up" class="w-7 h-7 rounded bg-[#1C1F26] text-gray-300 font-bold">+</button>
+      <button id="btn-bpm-up" type="button" aria-label="Aumenta BPM" class="w-7 h-7 rounded bg-[#1C1F26] text-gray-300 font-bold">+</button>
     </div>
 
     <!-- Stato / Bank attivo -->
@@ -72,16 +73,16 @@
 
     <!-- VISTA 2: EDIT / GRANULAR -->
     <section id="view-edit" class="hidden h-full flex flex-col p-4 gap-4 overflow-y-auto">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-2">
         <div>
           <h2 id="edit-pad-title" class="text-base font-bold text-white">PAD 1 — KICK</h2>
           <p class="text-xs text-gray-400">Trascina Start/End o attiva Granular</p>
         </div>
         <div class="flex gap-2">
-          <button id="btn-toggle-granular" class="px-3 py-2 rounded-xl bg-[#1E212B] border border-[#00E5FF]/40 text-[#00E5FF] text-xs font-bold">
+          <button id="btn-toggle-granular" type="button" class="px-3 py-2 rounded-xl bg-[#1E212B] border border-[#00E5FF]/40 text-[#00E5FF] text-xs font-bold">
             GRANULAR: OFF
           </button>
-          <button id="btn-auto-chop" class="px-3 py-2 rounded-xl bg-[#1E212B] border border-gray-600 text-gray-200 text-xs font-bold">
+          <button id="btn-auto-chop" type="button" class="px-3 py-2 rounded-xl bg-[#1E212B] border border-gray-600 text-gray-200 text-xs font-bold">
             AUTO-CHOP
           </button>
         </div>
@@ -141,7 +142,7 @@
           <span id="seq-pad-label" class="px-2.5 py-1 rounded-lg bg-[#22252F] text-white font-bold text-xs">PAD 1</span>
         </div>
         <div class="flex gap-1.5">
-          <button id="btn-seq-clear" class="px-3 py-1.5 rounded-lg bg-red-950/50 border border-red-800/50 text-red-300 text-xs font-bold">CLEAR</button>
+          <button id="btn-seq-clear" type="button" class="px-3 py-1.5 rounded-lg bg-red-950/50 border border-red-800/50 text-red-300 text-xs font-bold">CLEAR</button>
         </div>
       </div>
 
@@ -166,14 +167,55 @@
           Pad X/Y <span class="text-gray-500 font-normal">(X: Filter / Y: Delay)</span>
         </h2>
         <div class="flex items-center gap-1.5">
-          <button id="btn-xy-mode" class="px-2.5 py-1.5 rounded-lg bg-[#1E212B] border border-[#FF5500]/50 text-[#FF5500] text-[11px] font-bold">
+          <button id="btn-xy-mode" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#1E212B] border border-[#FF5500]/50 text-[#FF5500] text-[11px] font-bold">
             SPRING
           </button>
-          <button id="btn-export-wav" class="px-2.5 py-1.5 rounded-lg bg-[#22252F] border border-gray-600 text-[11px] font-bold text-white">
+          <button id="btn-export-wav" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#22252F] border border-gray-600 text-[11px] font-bold text-white">
             EXPORT WAV
           </button>
         </div>
       </div>
 
       <!-- Pad X/Y Touch -->
-      <div id="mfx-xy-pad" class="relative flex-1 min-h-[130px] bg-[#090A0D] rounded-2xl border-2 border-[#2A2E3
+      <div id="mfx-xy-pad" class="relative flex-1 min-h-[130px] bg-[#090A0D] rounded-2xl border-2 border-[#2A2E39] overflow-hidden flex items-center justify-center">
+        <div class="text-xs text-gray-600 font-mono pointer-events-none">TOCCA E TRASCINA</div>
+        <div id="mfx-cursor" class="hidden absolute w-8 h-8 -ml-4 -mt-4 rounded-full bg-[#FF5500]/40 border-2 border-[#FF5500] pointer-events-none"></div>
+      </div>
+
+      <!-- 8 Effetti Performativi (Griglia 2x4) -->
+      <div class="grid grid-cols-2 gap-2 shrink-0">
+        <button data-fx="stutter" type="button" class="mfx-btn py-3 rounded-xl bg-[#181A20] border border-[#2E323E] font-bold text-[11px] tracking-wider active:bg-[#FF5500] active:text-white">STUTTER 1/16</button>
+        <button data-fx="vinyl" type="button" class="mfx-btn py-3 rounded-xl bg-[#181A20] border border-[#2E323E] font-bold text-[11px] tracking-wider active:bg-[#FF5500] active:text-white">VINYL SIM</button>
+        <button data-fx="tapestop" type="button" class="mfx-btn py-3 rounded-xl bg-[#181A20] border border-[#2E323E] font-bold text-[11px] tracking-wider active:bg-[#FF5500] active:text-white">TAPE STOP</button>
+        <button data-fx="lowcut" type="button" class="mfx-btn py-3 rounded-xl bg-[#181A20] border border-[#2E323E] font-bold text-[11px] tracking-wider active:bg-[#FF5500] active:text-white">LOW CUT</button>
+        <button data-fx="lofi" type="button" class="mfx-btn py-3 rounded-xl bg-[#181A20] border border-[#2E323E] font-bold text-[11px] tracking-wider active:bg-[#FF5500] active:text-white">LO-FI CRUSH</button>
+        <button data-fx="reverb" type="button" class="mfx-btn py-3 rounded-xl bg-[#181A20] border border-[#2E323E] font-bold text-[11px] tracking-wider active:bg-[#FF5500] active:text-white">REVERB WASH</button>
+        <button data-fx="octave" type="button" class="mfx-btn py-3 rounded-xl bg-[#181A20] border border-[#2E323E] font-bold text-[11px] tracking-wider active:bg-[#FF5500] active:text-white">OCTAVE -12</button>
+        <button data-fx="gater" type="button" class="mfx-btn py-3 rounded-xl bg-[#181A20] border border-[#2E323E] font-bold text-[11px] tracking-wider active:bg-[#FF5500] active:text-white">GATER / CHOP</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="grid grid-cols-4 bg-[#14161C] border-t border-[#262934] pb-safe shrink-0">
+    <button data-tab="pads" type="button" class="nav-btn py-3 flex flex-col items-center justify-center text-[#FF5500] font-bold text-xs">
+      <span>PADS</span>
+    </button>
+    <button data-tab="edit" type="button" class="nav-btn py-3 flex flex-col items-center justify-center text-gray-400 font-bold text-xs">
+      <span>EDIT/GRAN</span>
+    </button>
+    <button data-tab="seq" type="button" class="nav-btn py-3 flex flex-col items-center justify-center text-gray-400 font-bold text-xs">
+      <span>SEQ</span>
+    </button>
+    <button data-tab="mfx" type="button" class="nav-btn py-3 flex flex-col items-center justify-center text-gray-400 font-bold text-xs">
+      <span>MFX</span>
+    </button>
+  </nav>
+
+  <!-- Input file nascosto per caricamento WAV/MP3 -->
+  <input type="file" id="file-loader" accept="audio/*" class="hidden" />
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
