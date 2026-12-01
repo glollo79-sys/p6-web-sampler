@@ -27,6 +27,11 @@ html, body {
   touch-action: none;
 }
 
+/* Safe area superiore per notch / Dynamic Island su iOS */
+.pt-safe {
+  padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+}
+
 /* Safe area inferiore per iPhone / iPad con barra Home */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -85,22 +90,4 @@ input[type="range"] {
 }
 
 input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #FF5500;
-  border: 2px solid #FFFFFF;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-}
-
-/* Nasconde scrollbar nelle barre banchi */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+  -webkit-appearance
