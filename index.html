@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#0D0E12" />
+  <meta name="theme-color" content="#14161C" />
   <title>P-6 Creative Web Sampler</title>
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -27,7 +27,7 @@
   </div>
 
   <!-- TOP BAR: TRANSPORT & BPM -->
-  <header class="flex items-center justify-between px-4 py-3 bg-[#14161C] border-b border-[#262934] shrink-0">
+  <header class="flex items-center justify-between px-4 pb-3 pt-safe bg-[#14161C] border-b border-[#262934] shrink-0">
     <div class="flex items-center gap-2">
       <button id="btn-play" type="button" aria-label="Play o Stop" class="w-12 h-11 rounded-xl bg-[#22252F] border border-[#323644] flex items-center justify-center text-white font-bold active:scale-95 transition">
         ▶
@@ -242,9 +242,9 @@
         </p>
         <p class="text-xs text-gray-300">
           <strong>Come suona il pad (pulsante in alto a destra del pad):</strong><br/>
-          • <strong>ONESHOT:</strong> suona il campione per intero dall'inizio alla fine anche se tocchi e lasci subito.<br/>
-          • <strong>GATE:</strong> suona <em>solo</em> finché tieni il dito appoggiato; appena alzi il dito, si ferma.<br/>
-          • <strong>LOOP:</strong> ripete il suono all'infinito finché non lo fermi o cambi modalità.
+- <strong>ONESHOT:</strong> suona il campione per intero dall'inizio alla fine anche se tocchi e lasci subito.<br/>
+- <strong>GATE:</strong> suona <em>solo</em> finché tieni il dito appoggiato; appena alzi il dito, si ferma.<br/>
+- <strong>LOOP:</strong> ripete il suono all'infinito finché non lo fermi o cambi modalità.
         </p>
         <p class="text-xs text-gray-300">
           <strong>MIC:</strong> registra quello che sente il microfono del telefono/tablet. Tocca <strong>MIC</strong> per iniziare (diventa <strong>STOP MIC</strong>), fai un suono o una parola, e tocca di nuovo per fermare: il suono finisce subito su quel pad.<br/>
@@ -264,18 +264,18 @@
         </p>
         <p class="text-xs text-gray-300">
           <strong>Le 4 manopole base:</strong><br/>
-          • <strong>PITCH:</strong> alza o abbassa l'intonazione (come rendere una voce più acuta o più grave, in semitoni).<br/>
-          • <strong>LO-FI RATE:</strong> applica un vero bitcrusher al singolo pad, riducendo la definizione digitale per una grana sporca e vintage.<br/>
-          • <strong>FILTER:</strong> è come chiudere o aprire una tenda sul suono: verso il basso lascia passare solo i toni più scuri/gravi, verso l'alto apre tutto.<br/>
-          • <strong>VOLUME:</strong> regola quanto è alto quel singolo pad.
+- <strong>PITCH:</strong> alza o abbassa l'intonazione (come rendere una voce più acuta o più grave, in semitoni).<br/>
+- <strong>LO-FI RATE:</strong> applica un vero bitcrusher al singolo pad, riducendo la definizione digitale per una grana sporca e vintage.<br/>
+- <strong>FILTER:</strong> è come chiudere o aprire una tenda sul suono: verso il basso lascia passare solo i toni più scuri/gravi, verso l'alto apre tutto.<br/>
+- <strong>VOLUME:</strong> regola quanto è alto quel singolo pad.
         </p>
         <p class="text-xs text-gray-300">
           <strong>GRANULAR: ON (Sintesi Granulare):</strong> invece di riprodurre il suono in modo normale, l'app lo divide in tantissimi piccolissimi frammenti chiamati <em>grani</em> e li ricompone creando atmosfere, texture o effetti sospesi:<br/>
-          • <strong>MODE (FREEZE / SCAN):</strong> in <em>FREEZE</em> i grani restano fermi nel punto scelto; in <em>SCAN</em> il cursore scorre automaticamente avanti tra Start ed End mentre suoni.<br/>
-          • <strong>POSITION:</strong> dove pescare i grani lungo il suono (puoi anche toccare direttamente la forma d'onda).<br/>
-          • <strong>GRAIN SIZE:</strong> quanto dura ogni singolo frammento (in millisecondi).<br/>
-          • <strong>DENSITY:</strong> quanti frammenti vengono creati ogni secondo (più alto = più fitto).<br/>
-          • <strong>SPREAD:</strong> quanto i frammenti si sparpagliano a caso intorno al punto scelto.
+- <strong>MODE (FREEZE / SCAN):</strong> in <em>FREEZE</em> i grani restano fermi nel punto scelto; in <em>SCAN</em> il cursore scorre automaticamente avanti tra Start ed End mentre suoni.<br/>
+- <strong>POSITION:</strong> dove pescare i grani lungo il suono (puoi anche toccare direttamente la forma d'onda).<br/>
+- <strong>GRAIN SIZE:</strong> quanto dura ogni singolo frammento (in millisecondi).<br/>
+- <strong>DENSITY:</strong> quanti frammenti vengono creati ogni secondo (più alto = più fitto).<br/>
+- <strong>SPREAD:</strong> quanto i frammenti si sparpagliano a caso intorno al punto scelto.
         </p>
       </div>
 
@@ -286,11 +286,11 @@
           Uno <em>step sequencer</em> è una griglia del tempo divisa in <strong>32 caselle (step)</strong>: immagina una striscia del tempo che scorre in cerchio. Ogni casella accesa (in arancione) fa suonare il pad quando il ritmo passa di lì.
         </p>
         <p class="text-xs text-gray-300">
-          • <strong>1-16 / 17-32:</strong> mostra 16 caselle alla volta per avere tasti grandi; tocca per passare dalla prima metà (1–16) alla seconda metà (17–32).<br/>
-          • <strong>1-TRK / ALL-6:</strong> in <strong>1-TRK</strong> vedi e modifichi solo il pad selezionato; in <strong>ALL-6</strong> vedi in ogni casella i numeri dei pad che suonano in quel momento.<br/>
-          • <strong>PROBABILITY:</strong> se imposti ad esempio <em>50%</em> su una casella, quel colpo suonerà circa una volta sì e una no: rende il ritmo più vivo e meno meccanico.<br/>
-          • <strong>RATCHET (1x–4x):</strong> divide una singola casella in 2, 3 o 4 colpi rapidissimi (micro-rullate stile trap o elettronica).<br/>
-          • <strong>CLEAR:</strong> cancella tutte le caselle accese del pad selezionato.
+- <strong>1-16 / 17-32:</strong> mostra 16 caselle alla volta per avere tasti grandi; tocca per passare dalla prima metà (1–16) alla seconda metà (17–32).<br/>
+- <strong>1-TRK / ALL-6:</strong> in <strong>1-TRK</strong> vedi e modifichi solo il pad selezionato; in <strong>ALL-6</strong> vedi in ogni casella i numeri dei pad che suonano in quel momento.<br/>
+- <strong>PROBABILITY:</strong> se imposti ad esempio <em>50%</em> su una casella, quel colpo suonerà circa una volta sì e una no: rende il ritmo più vivo e meno meccanico.<br/>
+- <strong>RATCHET (1x–4x):</strong> divide una singola casella in 2, 3 o 4 colpi rapidissimi (micro-rullate stile trap o elettronica).<br/>
+- <strong>CLEAR:</strong> cancella tutte le caselle accese del pad selezionato.
         </p>
       </div>
 
@@ -303,14 +303,14 @@
         </p>
         <p class="text-xs text-gray-300">
           <strong>Gli 8 pulsanti effetto (tieni premuto mentre suoni):</strong><br/>
-          • <strong>STUTTER 1/16:</strong> ripete velocemente il suono a scatti ("balbettio" ritmico).<br/>
-          • <strong>VINYL SIM:</strong> aggiunge leggere oscillazioni d'intonazione come un disco in vinile.<br/>
-          • <strong>TAPE STOP:</strong> rallenta l'intonazione e sfuma il volume come quando si spegne un registratore a nastro.<br/>
-          • <strong>LOW CUT:</strong> toglie i bassi profondi per alleggerire il suono.<br/>
-          • <strong>LO-FI CRUSH:</strong> rende il suono più ruvido e distorto stile vecchie macchine digitali.<br/>
-          • <strong>REVERB WASH:</strong> aggiunge un ambiente ampio e riverberato, come in una stanza grande o una grotta.<br/>
-          • <strong>OCTAVE -12:</strong> abbassa l'intonazione di un'ottava intera finché tieni premuto.<br/>
-          • <strong>GATER / CHOP:</strong> taglia e riapre il volume a ritmo pulsante.
+- <strong>STUTTER 1/16:</strong> ripete velocemente il suono a scatti ("balbettio" ritmico).<br/>
+- <strong>VINYL SIM:</strong> aggiunge leggere oscillazioni d'intonazione come un disco in vinile.<br/>
+- <strong>TAPE STOP:</strong> rallenta l'intonazione e sfuma il volume come quando si spegne un registratore a nastro.<br/>
+- <strong>LOW CUT:</strong> toglie i bassi profondi per alleggerire il suono.<br/>
+- <strong>LO-FI CRUSH:</strong> rende il suono più ruvido e distorto stile vecchie macchine digitali.<br/>
+- <strong>REVERB WASH:</strong> aggiunge un ambiente ampio e riverberato, come in una stanza grande o una grotta.<br/>
+- <strong>OCTAVE -12:</strong> abbassa l'intonazione di un'ottava intera finché tieni premuto.<br/>
+- <strong>GATER / CHOP:</strong> taglia e riapre il volume a ritmo pulsante.
         </p>
         <p class="text-xs text-gray-300">
           <strong>EXPORT WAV:</strong> crea e scarica un file audio <strong>.WAV</strong> di 4 secondi del ritmo attivo nel banco corrente, così puoi riascoltarlo o condividerlo fuori dall'app.
