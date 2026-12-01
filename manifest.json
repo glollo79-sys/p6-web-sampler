@@ -1,0 +1,22 @@
+{
+  "name": "P-6 Pocket Sampler",
+  "short_name": "P-6 Sampler",
+  "description": "Creative Lo-Fi & Granular Web Sampler ispirato al Roland AIRA P-6",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0D0E12",
+  "theme_color": "#0D0E12",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192/FF5500/FFFFFF?text=P6",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://via.placeholder.com/512/FF5500/FFFFFF?text=P6",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
