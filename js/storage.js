@@ -10,35 +10,54 @@ class StorageManager {
 
   async init() {
     if (!('indexedDB' in window)) return null;
+    if (this.db) return this.db;
 
     return new Promise((resolve) => {
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      try {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
 
-      request.onupgradeneeded = (event) => {
-        const db = event.target.result;
-        if (!db.objectStoreNames.contains(STORE_NAME)) {
-          db.createObjectStore(STORE_NAME);
-        }
-      };
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
 
-      request.onsuccess = (event) => {
-        this.db = event.target.result;
-        resolve(this.db);
-      };
+        request.onblocked = () => {
+          console.warn('IndexedDB bloccata da un altra scheda o sessione.');
+          resolve(null);
+        };
 
-      request.onerror = () => {
-        console.warn('IndexedDB non disponibile, uso solo memoria sessione.');
+        request.onsuccess = (event) => {
+          this.db = event.target.result;
+          this.db.onversionchange = () => {
+            this.db.close();
+            this.db = null;
+          };
+          resolve(this.db);
+        };
+
+        request.onerror = () => {
+          console.warn('IndexedDB non disponibile, uso solo memoria sessione.');
+          resolve(null);
+        };
+      } catch (err) {
+        console.warn('Errore apertura IndexedDB:', err);
         resolve(null);
-      };
+      }
     });
   }
 
   async saveState(serializableState) {
-    if (!this.db) return false;
+    if (!this.db || !serializableState || typeof serializableState !== 'object') {
+      return false;
+    }
 
     return new Promise((resolve) => {
       try {
         const tx = this.db.transaction(STORE_NAME, 'readwrite');
+        tx.onabort = () => resolve(false);
+
         const store = tx.objectStore(STORE_NAME);
         const req = store.put(serializableState, STATE_KEY);
 
@@ -57,10 +76,19 @@ class StorageManager {
     return new Promise((resolve) => {
       try {
         const tx = this.db.transaction(STORE_NAME, 'readonly');
+        tx.onabort = () => resolve(null);
+
         const store = tx.objectStore(STORE_NAME);
         const req = store.get(STATE_KEY);
 
-        req.onsuccess = () => resolve(req.result || null);
+        req.onsuccess = () => {
+          const result = req.result;
+          if (!result || typeof result !== 'object') {
+            resolve(null);
+            return;
+          }
+          resolve(result);
+        };
         req.onerror = () => resolve(null);
       } catch (err) {
         console.warn('Errore lettura IndexedDB:', err);
