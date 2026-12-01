@@ -80,7 +80,7 @@ async function persist() {
 
 function switchTab(tabName) {
   ui.currentTab = tabName;
-  ['pads', 'edit', 'seq', 'mfx'].forEach((t) => {
+  ['pads', 'edit', 'seq', 'mfx', 'manual'].forEach((t) => {
     const sec = document.getElementById(`view-${t}`);
     if (sec) {
       sec.classList.toggle('hidden', t !== tabName);
