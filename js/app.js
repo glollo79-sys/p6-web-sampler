@@ -7,10 +7,13 @@ const ui = {
   seqMultiTrack: false,
   selectedSeqStep: 0,
   xyHoldMode: false, // false = SPRING, true = HOLD
-  draggingHandle: null, // 'start' | 'end' | null
+  draggingHandle: null, // 'start' | 'end' | 'gran' | null
+  waveformPointerId: null,
   pendingLoadPadIndex: null,
   activeEffects: new Set()
 };
+
+const padFlashTimers = new Map();
 
 const els = {
   overlay: document.getElementById('audio-unlock-overlay'),
@@ -79,6 +82,13 @@ async function persist() {
   if (!audio.ctx) return;
   const data = audio.exportSerializableState();
   await storage.saveState(data);
+}
+
+function clearSeqPlayhead() {
+  const cells = els.seqGrid.children;
+  for (let i = 0; i < cells.length; i++) {
+    cells[i].classList.remove('step-playhead');
+  }
 }
 
 function switchTab(tabName) {
@@ -192,6 +202,8 @@ function renderPads() {
       </div>
     `;
 
+    let activePointerId = null;
+
     card.addEventListener('pointerdown', async (e) => {
       const cycleBtn = e.target.closest('[data-cycle-mode]');
       const micBtn = e.target.closest('[data-mic]');
@@ -232,6 +244,10 @@ function renderPads() {
         return;
       }
 
+      e.preventDefault();
+      activePointerId = e.pointerId;
+      try { card.setPointerCapture(e.pointerId); } catch (_) {}
+
       audio.selectedPad = idx;
       card.classList.add('active');
       audio.triggerPad(idx, 1);
@@ -241,14 +257,16 @@ function renderPads() {
       }
     });
 
-    const releaseHandler = () => {
+    const releaseHandler = (e) => {
+      if (activePointerId === null || e.pointerId !== activePointerId) return;
+      activePointerId = null;
+      try { card.releasePointerCapture(e.pointerId); } catch (_) {}
       card.classList.remove('active');
       audio.releasePad(idx);
     };
 
     card.addEventListener('pointerup', releaseHandler);
     card.addEventListener('pointercancel', releaseHandler);
-    card.addEventListener('pointerleave', releaseHandler);
 
     els.padsGrid.appendChild(card);
   });
@@ -366,10 +384,16 @@ function setupWaveformTouch() {
   canvas.addEventListener('pointerdown', (e) => {
     const pad = audio.getPad(audio.selectedPad);
     if (!pad || !pad.buffer) return;
+    e.preventDefault();
+
+    ui.waveformPointerId = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
     const rect = canvas.getBoundingClientRect();
     const normX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
 
     if (pad.granular) {
+      ui.draggingHandle = 'gran';
       pad.granPos = Math.round(normX * 100);
       syncEditView();
       drawWaveform();
@@ -383,17 +407,29 @@ function setupWaveformTouch() {
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (!ui.draggingHandle) return;
+    if (!ui.draggingHandle || e.pointerId !== ui.waveformPointerId) return;
     const rect = canvas.getBoundingClientRect();
     const normX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+
+    if (ui.draggingHandle === 'gran') {
+      const pad = audio.getPad(audio.selectedPad);
+      if (!pad) return;
+      pad.granPos = Math.round(normX * 100);
+      els.ctrlGPos.value = pad.granPos;
+      els.valGPos.textContent = `${pad.granPos}%`;
+      drawWaveform();
+      return;
+    }
+
     updateHandle(normX);
   });
 
-  const endDrag = () => {
-    if (ui.draggingHandle) {
-      ui.draggingHandle = null;
-      persist();
-    }
+  const endDrag = (e) => {
+    if (!ui.draggingHandle || e.pointerId !== ui.waveformPointerId) return;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    ui.draggingHandle = null;
+    ui.waveformPointerId = null;
+    persist();
   };
 
   canvas.addEventListener('pointerup', endDrag);
@@ -570,6 +606,7 @@ function bindEvents() {
     await audio.unlock();
     if (audio.isPlaying) {
       audio.stopSequencer();
+      clearSeqPlayhead();
       els.btnPlay.textContent = '▶';
       els.btnPlay.classList.remove('bg-[#FF5500]');
     } else {
@@ -754,20 +791,23 @@ function bindEvents() {
     els.xyCursor.style.top = `${(1 - yNorm) * 100}%`;
   };
 
-  let xyTouching = false;
+  let xyPointerId = null;
   els.xyPad.addEventListener('pointerdown', (e) => {
-    xyTouching = true;
+    e.preventDefault();
+    xyPointerId = e.pointerId;
+    try { els.xyPad.setPointerCapture(e.pointerId); } catch (_) {}
     updateXYFromEvent(e);
   });
 
   els.xyPad.addEventListener('pointermove', (e) => {
-    if (!xyTouching) return;
+    if (xyPointerId === null || e.pointerId !== xyPointerId) return;
     updateXYFromEvent(e);
   });
 
-  const endXY = () => {
-    if (!xyTouching) return;
-    xyTouching = false;
+  const endXY = (e) => {
+    if (xyPointerId === null || e.pointerId !== xyPointerId) return;
+    try { els.xyPad.releasePointerCapture(e.pointerId); } catch (_) {}
+    xyPointerId = null;
     if (!ui.xyHoldMode) {
       audio.setXY(1, 0);
       els.xyCursor.classList.add('hidden');
@@ -779,12 +819,20 @@ function bindEvents() {
 
   document.querySelectorAll('.mfx-btn').forEach((btn) => {
     const fx = btn.dataset.fx;
+    let fxPointerId = null;
+
     const pressFx = (e) => {
       e.preventDefault();
+      fxPointerId = e.pointerId;
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
       btn.classList.add('bg-[#FF5500]', 'text-white');
       audio.setEffect(fx, true);
     };
-    const releaseFx = () => {
+
+    const releaseFx = (e) => {
+      if (fxPointerId === null || e.pointerId !== fxPointerId) return;
+      try { btn.releasePointerCapture(e.pointerId); } catch (_) {}
+      fxPointerId = null;
       btn.classList.remove('bg-[#FF5500]', 'text-white');
       audio.setEffect(fx, false);
     };
@@ -792,7 +840,6 @@ function bindEvents() {
     btn.addEventListener('pointerdown', pressFx);
     btn.addEventListener('pointerup', releaseFx);
     btn.addEventListener('pointercancel', releaseFx);
-    btn.addEventListener('pointerleave', releaseFx);
   });
 
   els.btnExportWav.addEventListener('pointerdown', async (e) => {
@@ -808,13 +855,28 @@ function bindEvents() {
   });
 
   audio.onStepCallback = (stepIdx) => {
-    if (ui.currentTab !== 'seq' || ui.seqMultiTrack) return;
+    if (ui.currentTab !== 'seq') return;
     const pageOffset = ui.seqPage * 16;
     const localIdx = stepIdx - pageOffset;
     const cells = els.seqGrid.children;
     for (let i = 0; i < cells.length; i++) {
-      cells[i].classList.toggle('brightness-125', i === localIdx);
+      cells[i].classList.toggle('step-playhead', i === localIdx);
     }
+  };
+
+  audio.onPadTriggerCallback = (padIndex) => {
+    if (ui.currentTab !== 'pads') return;
+    const card = els.padsGrid.querySelector(`[data-pad-index="${padIndex}"]`);
+    if (!card) return;
+    card.classList.add('pad-triggered');
+    if (padFlashTimers.has(padIndex)) {
+      clearTimeout(padFlashTimers.get(padIndex));
+    }
+    const timer = setTimeout(() => {
+      card.classList.remove('pad-triggered');
+      padFlashTimers.delete(padIndex);
+    }, 110);
+    padFlashTimers.set(padIndex, timer);
   };
 
   audio.onGranScanCallback = (pad) => {
