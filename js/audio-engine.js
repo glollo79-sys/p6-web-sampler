@@ -129,7 +129,7 @@ export class AudioEngine {
     this.delayGain.connect(this.masterGain);
 
     this.convolver = ctx.createConvolver();
-    this.convolver.buffer = this._createImpulseResponse(1.8, 2.5);
+    this.convolver.buffer = this._createImpulseResponse(1.8, 2.5, ctx);
     this.reverbGain = ctx.createGain();
     this.reverbGain.gain.value = 0;
     this.convolver.connect(this.reverbGain);
@@ -151,10 +151,10 @@ export class AudioEngine {
     this.masterGain.connect(ctx.destination);
   }
 
-  _createImpulseResponse(duration, decay) {
-    const rate = this.ctx.sampleRate;
+  _createImpulseResponse(duration, decay, targetCtx = this.ctx) {
+    const rate = targetCtx.sampleRate;
     const length = Math.floor(rate * duration);
-    const impulse = this.ctx.createBuffer(2, length, rate);
+    const impulse = targetCtx.createBuffer(2, length, rate);
     for (let ch = 0; ch < 2; ch++) {
       const data = impulse.getChannelData(ch);
       for (let i = 0; i < length; i++) {
@@ -654,9 +654,65 @@ export class AudioEngine {
     const length = Math.floor(sr * durationSec);
     const offline = new OfflineAudioContext(1, length, sr);
 
+    // Ricostruzione catena Master & MFX nel contesto offline
+    const offMaster = offline.createGain();
+    offMaster.gain.value = 0.85;
+    offMaster.connect(offline.destination);
+
+    const offXyFilter = offline.createBiquadFilter();
+    offXyFilter.type = 'lowpass';
+    offXyFilter.frequency.value = 180 * Math.pow(110, this.mfxState.xyX);
+    offXyFilter.Q.value = 1.2;
+
+    const offLowCut = offline.createBiquadFilter();
+    offLowCut.type = 'highpass';
+    offLowCut.frequency.value = this.mfxState.lowcut ? 420 : 20;
+
+    offXyFilter.connect(offLowCut);
+    offLowCut.connect(offMaster);
+
+    // Delay dal Pad X/Y
+    if (this.mfxState.xyY > 0.01) {
+      const offDelay = offline.createDelay(2.0);
+      offDelay.delayTime.value = 0.25;
+      const offFb = offline.createGain();
+      offFb.gain.value = 0.25 + this.mfxState.xyY * 0.45;
+      const offDelayGain = offline.createGain();
+      offDelayGain.gain.value = this.mfxState.xyY * 0.75;
+
+      offLowCut.connect(offDelay);
+      offDelay.connect(offFb);
+      offFb.connect(offDelay);
+      offDelay.connect(offDelayGain);
+      offDelayGain.connect(offMaster);
+    }
+
+    // Reverb Wash
+    if (this.mfxState.reverb) {
+      const offConv = offline.createConvolver();
+      offConv.buffer = this._createImpulseResponse(1.8, 2.5, offline);
+      const offRevGain = offline.createGain();
+      offRevGain.gain.value = 0.65;
+      offLowCut.connect(offConv);
+      offConv.connect(offRevGain);
+      offRevGain.connect(offMaster);
+    }
+
+    // Lo-Fi Crush master
+    if (this.mfxState.lofi) {
+      const offCrush = offline.createWaveShaper();
+      offCrush.curve = this._getBitcrushCurve(6);
+      const offCrushGain = offline.createGain();
+      offCrushGain.gain.value = 0.65;
+      offLowCut.connect(offCrush);
+      offCrush.connect(offCrushGain);
+      offCrushGain.connect(offMaster);
+    }
+
     const stepDuration = (60 / this.bpm) / 4;
     const totalSteps = Math.floor(durationSec / stepDuration);
     const bankIdx = this.activeBank;
+    const octaveShift = this.mfxState.octave ? -12 : 0;
 
     for (let s = 0; s < totalSteps; s++) {
       const stepIdx = s % NUM_STEPS;
@@ -668,7 +724,7 @@ export class AudioEngine {
         if (!step.active || !pad.buffer) continue;
         if (Math.random() * 100 > step.prob) continue;
 
-        const ratchets = step.ratchet || 1;
+        const ratchets = this.mfxState.stutter ? Math.max(4, step.ratchet || 1) : (step.ratchet || 1);
         const subDur = stepDuration / ratchets;
 
         for (let r = 0; r < ratchets; r++) {
@@ -676,13 +732,28 @@ export class AudioEngine {
           const offBuf = offline.createBuffer(1, pad.buffer.length, pad.buffer.sampleRate);
           offBuf.copyToChannel(pad.buffer.getChannelData(0), 0);
           src.buffer = offBuf;
-          src.playbackRate.value = Math.pow(2, pad.pitch / 12);
+          src.playbackRate.value = Math.pow(2, (pad.pitch + octaveShift) / 12);
 
-          const g = offline.createGain();
-          g.gain.value = (pad.volume / 100) * 0.8;
+          const padGain = offline.createGain();
+          padGain.gain.value = pad.volume / 100;
 
-          src.connect(g);
-          g.connect(offline.destination);
+          const padFilter = offline.createBiquadFilter();
+          padFilter.type = 'lowpass';
+          const fNorm = pad.filter / 100;
+          const lofiScale = 0.25 + 0.75 * (pad.lofi / 100);
+          padFilter.frequency.value = 120 * Math.pow(160, fNorm) * lofiScale;
+
+          src.connect(padGain);
+          if (pad.lofi < 98) {
+            const padCrusher = offline.createWaveShaper();
+            const bits = 2 + ((pad.lofi - 10) / 90) * 10;
+            padCrusher.curve = this._getBitcrushCurve(bits);
+            padGain.connect(padCrusher);
+            padCrusher.connect(padFilter);
+          } else {
+            padGain.connect(padFilter);
+          }
+          padFilter.connect(offXyFilter);
 
           const startSec = pad.start * pad.buffer.duration;
           const durSec = Math.max(0.02, (pad.end - pad.start) * pad.buffer.duration);
@@ -734,16 +805,22 @@ export class AudioEngine {
   exportSerializableState() {
     const serializedBanks = this.banks.map((bank) =>
       bank.map((pad) => {
-        let pcm = null;
+        let pcm16 = null;
         let sampleRate = 44100;
         if (pad.buffer) {
-          pcm = Array.from(pad.buffer.getChannelData(0));
+          const floatData = pad.buffer.getChannelData(0);
+          pcm16 = new Int16Array(floatData.length);
+          for (let i = 0; i < floatData.length; i++) {
+            const s = Math.max(-1, Math.min(1, floatData[i]));
+            pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+          }
           sampleRate = pad.buffer.sampleRate;
         }
         return {
           ...pad,
           buffer: undefined,
-          pcm,
+          pcm: undefined,
+          pcm16,
           sampleRate
         };
       })
@@ -765,20 +842,31 @@ export class AudioEngine {
     this.selectedPad = saved.selectedPad || 0;
     this.sequences = saved.sequences || this.sequences;
 
-    this.banks = saved.banks.map((bank, bIdx) =>
+    this.banks = saved.banks.map((bank) =>
       bank.map((pData, pIdx) => {
         let audioBuffer = null;
-        if (Array.isArray(pData.pcm) && pData.pcm.length > 0) {
-          const sr = pData.sampleRate || this.ctx.sampleRate;
+        const sr = pData.sampleRate || this.ctx.sampleRate;
+
+        if (pData.pcm16 && pData.pcm16.length > 0) {
+          const int16 = pData.pcm16 instanceof Int16Array ? pData.pcm16 : new Int16Array(pData.pcm16);
+          const floatData = new Float32Array(int16.length);
+          for (let i = 0; i < int16.length; i++) {
+            floatData[i] = int16[i] / (int16[i] < 0 ? 0x8000 : 0x7FFF);
+          }
+          audioBuffer = this.ctx.createBuffer(1, floatData.length, sr);
+          audioBuffer.copyToChannel(floatData, 0);
+        } else if (Array.isArray(pData.pcm) && pData.pcm.length > 0) {
           audioBuffer = this.ctx.createBuffer(1, pData.pcm.length, sr);
           audioBuffer.copyToChannel(new Float32Array(pData.pcm), 0);
         }
+
         const cleanPad = createDefaultPad(pIdx, pData.name, audioBuffer);
         return {
           ...cleanPad,
           ...pData,
           buffer: audioBuffer,
-          pcm: undefined
+          pcm: undefined,
+          pcm16: undefined
         };
       })
     );
