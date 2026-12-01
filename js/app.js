@@ -27,6 +27,7 @@ const els = {
 
   editPadTitle: document.getElementById('edit-pad-title'),
   btnToggleGranular: document.getElementById('btn-toggle-granular'),
+  btnGranMode: document.getElementById('btn-gran-mode'),
   btnAutoChop: document.getElementById('btn-auto-chop'),
   waveformCanvas: document.getElementById('waveform-canvas'),
   standardControls: document.getElementById('standard-controls'),
@@ -55,6 +56,8 @@ const els = {
   seqGrid: document.getElementById('seq-grid'),
   ctrlProb: document.getElementById('ctrl-prob'),
   valProb: document.getElementById('val-prob'),
+  ctrlRatchet: document.getElementById('ctrl-ratchet'),
+  valRatchet: document.getElementById('val-ratchet'),
 
   xyPad: document.getElementById('mfx-xy-pad'),
   xyCursor: document.getElementById('mfx-cursor'),
@@ -256,6 +259,10 @@ function syncEditView() {
   els.editPadTitle.textContent = `PAD ${audio.selectedPad + 1} — ${pad.name}`;
 
   els.btnToggleGranular.textContent = `GRANULAR: ${pad.granular ? 'ON' : 'OFF'}`;
+  if (els.btnGranMode) {
+    const modeLabel = (pad.granMode || 'freeze').toUpperCase();
+    els.btnGranMode.textContent = `MODE: ${modeLabel}`;
+  }
   els.standardControls.classList.toggle('hidden', pad.granular);
   els.standardControls.classList.toggle('grid', !pad.granular);
   els.granularControls.classList.toggle('hidden', !pad.granular);
@@ -404,6 +411,18 @@ function updateHandle(normX) {
   drawWaveform();
 }
 
+function syncStepControls() {
+  const stepObj = audio.getStep(ui.selectedSeqStep, audio.selectedPad);
+  if (!stepObj) return;
+  els.ctrlProb.value = stepObj.prob;
+  els.valProb.textContent = `${stepObj.prob}%`;
+  if (els.ctrlRatchet && els.valRatchet) {
+    const r = stepObj.ratchet || 1;
+    els.ctrlRatchet.value = r;
+    els.valRatchet.textContent = `${r}x`;
+  }
+}
+
 function renderSeqView() {
   const pad = audio.getPad(audio.selectedPad);
   els.seqPadLabel.textContent = `PAD ${audio.selectedPad + 1} (${pad.name})`;
@@ -425,23 +444,28 @@ function renderSeqView() {
         : 'bg-[#181A20] border-[#2A2E39] text-gray-400'
     } ${isStepSelected ? 'ring-2 ring-white' : ''}`;
 
+    const badges = [];
+    if (stepObj.prob < 100) badges.push(`${stepObj.prob}%`);
+    if ((stepObj.ratchet || 1) > 1) badges.push(`x${stepObj.ratchet}`);
+
     cell.innerHTML = `
       <span>${stepIdx + 1}</span>
-      <span class="text-[9px] opacity-80">${stepObj.prob < 100 ? `${stepObj.prob}%` : ''}</span>
+      <span class="text-[9px] opacity-85">${badges.join(' · ')}</span>
     `;
 
     cell.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       ui.selectedSeqStep = stepIdx;
       stepObj.active = !stepObj.active;
-      els.ctrlProb.value = stepObj.prob;
-      els.valProb.textContent = `${stepObj.prob}%`;
+      syncStepControls();
       renderSeqView();
       persist();
     });
 
     els.seqGrid.appendChild(cell);
   }
+
+  syncStepControls();
 }
 
 function setupSeqHeaderControls() {
@@ -510,8 +534,10 @@ function renderMultiTrackPreview() {
 
     cell.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      ui.selectedSeqStep = stepIdx;
       const targetStep = audio.getStep(stepIdx, audio.selectedPad);
       targetStep.active = !targetStep.active;
+      syncStepControls();
       renderMultiTrackPreview();
       persist();
     });
@@ -605,6 +631,15 @@ function bindEvents() {
     persist();
   });
 
+  if (els.btnGranMode) {
+    els.btnGranMode.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const mode = audio.toggleGranMode(audio.selectedPad);
+      els.btnGranMode.textContent = `MODE: ${mode.toUpperCase()}`;
+      persist();
+    });
+  }
+
   els.btnAutoChop.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const ok = audio.autoChopPad(audio.selectedPad);
@@ -680,11 +715,22 @@ function bindEvents() {
     persist();
   });
 
+  if (els.ctrlRatchet) {
+    els.ctrlRatchet.addEventListener('input', () => {
+      const stepObj = audio.getStep(ui.selectedSeqStep, audio.selectedPad);
+      stepObj.ratchet = Number(els.ctrlRatchet.value);
+      els.valRatchet.textContent = `${stepObj.ratchet}x`;
+      renderSeqView();
+      persist();
+    });
+  }
+
   els.btnSeqClear.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     audio.sequences[audio.activeBank][audio.selectedPad].forEach((s) => {
       s.active = false;
       s.prob = 100;
+      s.ratchet = 1;
     });
     if (ui.seqMultiTrack) renderMultiTrackPreview();
     else renderSeqView();
@@ -769,6 +815,13 @@ function bindEvents() {
     for (let i = 0; i < cells.length; i++) {
       cells[i].classList.toggle('brightness-125', i === localIdx);
     }
+  };
+
+  audio.onGranScanCallback = (pad) => {
+    if (ui.currentTab !== 'edit' || pad.id !== audio.selectedPad) return;
+    els.ctrlGPos.value = pad.granPos;
+    els.valGPos.textContent = `${pad.granPos}%`;
+    drawWaveform();
   };
 
   setupWaveformTouch();
