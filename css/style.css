@@ -1,0 +1,74 @@
+/* Previene selezione testo e menu contestuali su pressione prolungata iOS */
+* {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: #0D0E12;
+  color: #F3F4F6;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Pad musicale stile hardware gommato */
+.sampler-pad {
+  background: linear-gradient(145deg, #1E2129, #15171D);
+  border: 2px solid #2A2E39;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 0.05s ease, border-color 0.08s ease, box-shadow 0.08s ease;
+}
+
+.sampler-pad.active,
+.sampler-pad:active {
+  transform: scale(0.97);
+  border-color: #FF5500;
+  box-shadow: 0 0 18px rgba(255, 85, 0, 0.45), inset 0 0 12px rgba(255, 85, 0, 0.25);
+}
+
+.sampler-pad.selected {
+  border-color: #F3F4F6;
+}
+
+.sampler-pad.granular-mode.active {
+  border-color: #00E5FF;
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.45), inset 0 0 12px rgba(0, 229, 255, 0.25);
+}
+
+/* Custom Range Sliders (Fader verticali/orizzontali touch-friendly) */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: #252832;
+  height: 8px;
+  border-radius: 999px;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #FF5500;
+  border: 2px solid #FFFFFF;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+}
+
+/* Nasconde scrollbar nelle barre banchi */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
