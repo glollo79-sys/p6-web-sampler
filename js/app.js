@@ -14,6 +14,7 @@ const ui = {
 };
 
 const padFlashTimers = new Map();
+let persistTimer = null;
 
 const els = {
   overlay: document.getElementById('audio-unlock-overlay'),
@@ -78,10 +79,26 @@ function registerServiceWorker() {
   }
 }
 
-async function persist() {
+async function flushPersist() {
   if (!audio.ctx) return;
   const data = audio.exportSerializableState();
   await storage.saveState(data);
+}
+
+function persist(immediate = false) {
+  if (!audio.ctx) return;
+  if (persistTimer) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  if (immediate) {
+    flushPersist();
+    return;
+  }
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    flushPersist();
+  }, 400);
 }
 
 function clearSeqPlayhead() {
@@ -230,7 +247,7 @@ function renderPads() {
             syncEditView();
             drawWaveform();
           }
-          persist();
+          persist(true);
         }
         return;
       }
@@ -655,7 +672,7 @@ function bindEvents() {
       syncEditView();
       drawWaveform();
     }
-    persist();
+    persist(true);
   });
 
   els.btnToggleGranular.addEventListener('pointerdown', (e) => {
@@ -683,7 +700,7 @@ function bindEvents() {
     if (ok) {
       renderPads();
       drawWaveform();
-      persist();
+      persist(true);
     }
   });
 
@@ -885,6 +902,18 @@ function bindEvents() {
     els.valGPos.textContent = `${pad.granPos}%`;
     drawWaveform();
   };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && persistTimer) {
+      persist(true);
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    if (persistTimer) {
+      persist(true);
+    }
+  });
 
   setupWaveformTouch();
 }
