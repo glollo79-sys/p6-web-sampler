@@ -11,7 +11,7 @@ export function createDefaultPad(index, name = `PAD ${index + 1}`, buffer = null
     end: 1,
     playMode: 'oneshot', // 'oneshot' | 'gate' | 'loop'
     pitch: 0, // semitoni -24..+24
-    lofi: 100, // 10..100
+    lofi: 100, // 10..100 (100 = pulito, 10 = molto lo-fi)
     filter: 100, // 0..100
     volume: 85, // 0..100
     granular: false,
@@ -37,6 +37,7 @@ export class AudioEngine {
     this.masterGain = null;
     this.xyFilter = null;
     this.delayNode = null;
+    this.delayFeedback = null;
     this.delayGain = null;
     this.lowCutFilter = null;
     this.convolver = null;
@@ -81,6 +82,7 @@ export class AudioEngine {
 
     this.onStepCallback = null;
     this.onPadTriggerCallback = null;
+    this.onGranScanCallback = null;
   }
 
   async unlock() {
@@ -115,13 +117,13 @@ export class AudioEngine {
 
     this.delayNode = ctx.createDelay(2.0);
     this.delayNode.delayTime.value = 0.25;
-    const delayFeedback = ctx.createGain();
-    delayFeedback.gain.value = 0.35;
+    this.delayFeedback = ctx.createGain();
+    this.delayFeedback.gain.value = 0.35;
     this.delayGain = ctx.createGain();
     this.delayGain.gain.value = 0;
 
-    this.delayNode.connect(delayFeedback);
-    delayFeedback.connect(this.delayNode);
+    this.delayNode.connect(this.delayFeedback);
+    this.delayFeedback.connect(this.delayNode);
     this.delayNode.connect(this.delayGain);
     this.delayGain.connect(this.masterGain);
 
@@ -133,7 +135,7 @@ export class AudioEngine {
     this.reverbGain.connect(this.masterGain);
 
     this.waveshaper = ctx.createWaveShaper();
-    this.waveshaper.curve = this._makeBitcrushCurve(16);
+    this.waveshaper.curve = this._makeBitcrushCurve(6);
     this.crushGain = ctx.createGain();
     this.crushGain.gain.value = 0;
     this.waveshaper.connect(this.crushGain);
@@ -164,7 +166,7 @@ export class AudioEngine {
   _makeBitcrushCurve(bits) {
     const samples = 65536;
     const curve = new Float32Array(samples);
-    const steps = Math.pow(2, bits);
+    const steps = Math.max(2, Math.pow(2, bits));
     for (let i = 0; i < samples; i++) {
       const x = (i * 2) / samples - 1;
       curve[i] = Math.round(x * steps) / steps;
@@ -191,7 +193,6 @@ export class AudioEngine {
       });
     });
 
-    // Pattern iniziale semplice sul Bank A per suonare subito
     const kickSeq = this.sequences[0][0];
     const snareSeq = this.sequences[0][1];
     const hatSeq = this.sequences[0][2];
@@ -202,41 +203,36 @@ export class AudioEngine {
 
   _synthesizePreset(type) {
     const sr = this.ctx.sampleRate;
-    const len = Math.floor(sr * 0.6);
+    const durations = [0.45, 0.35, 0.16, 0.55, 0.65, 0.9];
+    const durSec = durations[type] || 0.5;
+    const len = Math.floor(sr * durSec);
     const buf = this.ctx.createBuffer(1, len, sr);
     const data = buf.getChannelData(0);
 
     for (let i = 0; i < len; i++) {
       const t = i / sr;
       if (type === 0) {
-        // Kick
-        const env = Math.exp(-t * 11);
+        const env = Math.exp(-t * 12);
         const freq = 140 * Math.exp(-t * 28) + 45;
         data[i] = Math.sin(2 * Math.PI * freq * t) * env * 0.9;
       } else if (type === 1) {
-        // Snare
-        const noise = (Math.random() * 2 - 1) * Math.exp(-t * 18);
+        const noise = (Math.random() * 2 - 1) * Math.exp(-t * 20);
         const tone = Math.sin(2 * Math.PI * 185 * t) * Math.exp(-t * 26) * 0.4;
         data[i] = (noise * 0.7 + tone) * 0.8;
       } else if (type === 2) {
-        // Hi-Hat
-        const env = Math.exp(-t * 55);
-        const hp = (Math.random() * 2 - 1) * env;
-        data[i] = hp * 0.45;
+        const env = Math.exp(-t * 65);
+        data[i] = (Math.random() * 2 - 1) * env * 0.45;
       } else if (type === 3) {
-        // Bass
-        const env = Math.exp(-t * 5);
+        const env = Math.exp(-t * 5.5);
         const saw = 2 * ((t * 65.41) % 1) - 1;
         data[i] = saw * env * 0.55;
       } else if (type === 4) {
-        // Synth chord/pluck
-        const env = Math.exp(-t * 6);
+        const env = Math.exp(-t * 5);
         const f1 = Math.sin(2 * Math.PI * 261.63 * t);
         const f2 = Math.sin(2 * Math.PI * 329.63 * t);
         const f3 = Math.sin(2 * Math.PI * 392.00 * t);
         data[i] = ((f1 + f2 + f3) / 3) * env * 0.5;
       } else {
-        // FX sweep
         const env = Math.exp(-t * 2.5);
         const sweepFreq = 220 + t * 1400;
         data[i] = Math.sin(2 * Math.PI * sweepFreq * t + Math.sin(t * 25) * 3) * env * 0.45;
@@ -251,6 +247,13 @@ export class AudioEngine {
 
   getStep(stepIndex, padIndex = this.selectedPad, bankIndex = this.activeBank) {
     return this.sequences[bankIndex][padIndex][stepIndex];
+  }
+
+  toggleGranMode(padIndex = this.selectedPad, bankIndex = this.activeBank) {
+    const pad = this.getPad(padIndex, bankIndex);
+    if (!pad) return 'freeze';
+    pad.granMode = pad.granMode === 'freeze' ? 'scan' : 'freeze';
+    return pad.granMode;
   }
 
   async loadAudioFile(file, padIndex = this.selectedPad, bankIndex = this.activeBank) {
@@ -291,9 +294,10 @@ export class AudioEngine {
         const blob = new Blob(this.audioChunks, { type: this.mediaRecorder.mimeType || 'audio/webm' });
         const ab = await blob.arrayBuffer();
         const decoded = await this.ctx.decodeAudioData(ab);
-        const pad = this.getPad(this.recordingPadIndex, bankIndex);
+        const targetIdx = this.recordingPadIndex;
+        const pad = this.getPad(targetIdx, bankIndex);
         pad.buffer = decoded;
-        pad.name = `MIC ${this.recordingPadIndex + 1}`;
+        pad.name = `MIC ${targetIdx + 1}`;
         pad.start = 0;
         pad.end = 1;
         this.recordingPadIndex = null;
@@ -376,7 +380,8 @@ export class AudioEngine {
     const padFilter = this.ctx.createBiquadFilter();
     padFilter.type = 'lowpass';
     const fNorm = pad.filter / 100;
-    padFilter.frequency.setValueAtTime(120 * Math.pow(160, fNorm), when);
+    const lofiScale = 0.25 + 0.75 * (pad.lofi / 100);
+    padFilter.frequency.setValueAtTime(120 * Math.pow(160, fNorm) * lofiScale, when);
 
     padGain.connect(padFilter);
     padFilter.connect(this.xyFilter);
@@ -447,14 +452,14 @@ export class AudioEngine {
   _startGranularVoice(key, pad, destNode, when, playbackRate) {
     const buf = pad.buffer;
     const dur = buf.duration;
-    let currentPosNorm = pad.granPos / 100;
+    let currentPosNorm = Math.max(pad.start, Math.min(pad.end, pad.granPos / 100));
 
     const spawnGrain = () => {
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
       const grainSec = Math.max(0.015, Math.min(0.25, pad.granSize / 1000));
       const spreadOffset = ((Math.random() * 2 - 1) * (pad.granSpread / 100)) * 0.25;
-      const samplePosNorm = Math.max(0, Math.min(0.98, currentPosNorm + spreadOffset));
+      const samplePosNorm = Math.max(pad.start, Math.min(Math.max(pad.start + 0.01, pad.end - 0.02), currentPosNorm + spreadOffset));
       const offsetSec = samplePosNorm * dur;
 
       const grainSrc = this.ctx.createBufferSource();
@@ -481,12 +486,14 @@ export class AudioEngine {
     let scanTimer = null;
     if (pad.granMode === 'scan') {
       scanTimer = setInterval(() => {
-        const span = Math.max(0.05, pad.end - pad.start);
         currentPosNorm += 0.015;
         if (currentPosNorm > pad.end) {
           currentPosNorm = pad.start;
         }
         pad.granPos = Math.round(Math.min(1, Math.max(0, currentPosNorm)) * 100);
+        if (this.onGranScanCallback) {
+          this.onGranScanCallback(pad);
+        }
       }, 40);
     }
 
@@ -522,7 +529,7 @@ export class AudioEngine {
   _scheduler() {
     while (this.nextNoteTime < this.ctx.currentTime + this.scheduleAheadSec) {
       this._scheduleStep(this.currentStep, this.nextNoteTime);
-      const stepDuration = (60 / this.bpm) / 4; // sedicesimo
+      const stepDuration = (60 / this.bpm) / 4;
       this.nextNoteTime += stepDuration;
       this.currentStep = (this.currentStep + 1) % NUM_STEPS;
     }
@@ -561,7 +568,8 @@ export class AudioEngine {
     const now = this.ctx.currentTime;
     const freq = 180 * Math.pow(110, this.mfxState.xyX);
     this.xyFilter.frequency.setTargetAtTime(freq, now, 0.02);
-    this.delayGain.gain.setTargetAtTime(this.mfxState.xyY * 0.7, now, 0.02);
+    this.delayGain.gain.setTargetAtTime(this.mfxState.xyY * 0.75, now, 0.02);
+    this.delayFeedback.gain.setTargetAtTime(0.25 + this.mfxState.xyY * 0.45, now, 0.02);
   }
 
   setEffect(fxName, enabled) {
@@ -602,6 +610,8 @@ export class AudioEngine {
           const flutter = 1 + (Math.random() - 0.5) * 0.015;
           this.delayNode.delayTime.setTargetAtTime(0.25 * flutter, this.ctx.currentTime, 0.04);
         }, 120);
+      } else {
+        this.delayNode.delayTime.setTargetAtTime(0.25, now, 0.04);
       }
     }
   }
