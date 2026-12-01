@@ -1,8 +1,9 @@
-/* Previene selezione testo e menu contestuali su pressione prolungata iOS */
+/* Previene selezione testo, flash grigio iOS e menu contestuali su pressione prolungata */
 * {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
   box-sizing: border-box;
 }
 
@@ -16,6 +17,19 @@ html, body {
   touch-action: manipulation;
   height: 100dvh;
   overflow: hidden;
+}
+
+/* Impedisce scroll/zoom accidentali durante il tocco o il trascinamento su iOS */
+.sampler-pad,
+#waveform-canvas,
+#mfx-xy-pad,
+.mfx-btn {
+  touch-action: none;
+}
+
+/* Safe area inferiore per iPhone / iPad con barra Home */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Pad musicale stile hardware gommato */
@@ -42,6 +56,24 @@ html, body {
   box-shadow: 0 0 18px rgba(0, 229, 255, 0.45), inset 0 0 12px rgba(0, 229, 255, 0.25);
 }
 
+/* Lampeggio rapido quando il pad viene attivato dallo step sequencer */
+.sampler-pad.pad-triggered {
+  border-color: #FF5500;
+  box-shadow: 0 0 20px rgba(255, 85, 0, 0.55), inset 0 0 14px rgba(255, 85, 0, 0.3);
+}
+
+.sampler-pad.granular-mode.pad-triggered {
+  border-color: #00E5FF;
+  box-shadow: 0 0 20px rgba(0, 229, 255, 0.55), inset 0 0 14px rgba(0, 229, 255, 0.3);
+}
+
+/* Playhead visivo nello Step Sequencer (1-TRK e ALL-6) */
+.step-playhead {
+  outline: 2px solid #FFFFFF;
+  outline-offset: -2px;
+  filter: brightness(1.3);
+}
+
 /* Custom Range Sliders (Fader verticali/orizzontali touch-friendly) */
 input[type="range"] {
   -webkit-appearance: none;
@@ -61,7 +93,7 @@ input[type="range"]::-webkit-slider-thumb {
   background: #FF5500;
   border: 2px solid #FFFFFF;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
 }
 
 /* Nasconde scrollbar nelle barre banchi */
